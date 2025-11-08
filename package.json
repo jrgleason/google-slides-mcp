@@ -1,9 +1,12 @@
 {
-  "name": "google-slides-mcp",
-  "version": "0.1.0",
+  "name": "@jrg/mcp-google-slides",
+  "version": "0.1.2",
   "description": "MCP server for Google Slides integration",
   "type": "module",
   "main": "build/index.js",
+  "bin": {
+    "google-slides-mcp": "build/index.js"
+  },
   "scripts": {
     "build": "tsc",
     "start": "node build/index.js",
@@ -14,21 +17,21 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.9.0",
-    "googleapis": "^148.0.0",
-    "open": "^10.1.1",
-    "server-destroy": "^1.0.1",
-    "zod": "^3.24.3"
+    "@modelcontextprotocol/sdk": "latest",
+    "googleapis": "latest",
+    "open": "latest",
+    "server-destroy": "latest",
+    "zod": "latest"
   },
   "devDependencies": {
-    "@eslint/js": "^9.8.0",
-    "@types/node": "^22.14.1",
-    "@types/server-destroy": "^1.0.4",
-    "eslint": "^9.8.0",
-    "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-import": "^2.29.1",
-    "eslint-plugin-prettier": "^5.2.1",
-    "typescript": "^5.8.3",
-    "typescript-eslint": "^8.0.0-alpha.59"
+    "@eslint/js": "latest",
+    "@types/node": "latest",
+    "@types/server-destroy": "latest",
+    "eslint": "latest",
+    "eslint-config-prettier": "latest",
+    "eslint-plugin-import": "latest",
+    "eslint-plugin-prettier": "latest",
+    "typescript": "latest",
+    "typescript-eslint": "latest"
   }
 }

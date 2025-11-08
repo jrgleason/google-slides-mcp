@@ -2,6 +2,8 @@
 import { google } from 'googleapis';
 import * as http from 'http';
 import * as url from 'url';
+import * as fs from 'fs';
+import * as path from 'path';
 import open from 'open';
 import destroyer from 'server-destroy';
 
@@ -22,10 +24,14 @@ const oauth2Client = new google.auth.OAuth2(
   REDIRECT_URI
 );
 
-// Set authentication scopes
+// Set authentication scopes (includes both Slides and Gmail scopes for unified token)
 const scopes = [
+  // Slides API scopes
   'https://www.googleapis.com/auth/presentations',
-  'https://www.googleapis.com/auth/drive.readonly'
+  'https://www.googleapis.com/auth/drive.readonly',
+  // Gmail API scopes (if you want to use same token for Gmail MCP)
+  'https://www.googleapis.com/auth/gmail.modify',
+  'https://www.googleapis.com/auth/gmail.settings.basic'
 ];
 
 async function main() {
@@ -67,11 +73,19 @@ async function main() {
           </html>
         `);
 
-        // Display refresh token
-        console.log('\n=== Refresh Token ===');
-        console.log(tokens.refresh_token);
+        // Display and save credentials
+        console.log('\n=== Credentials ===');
+        console.log(JSON.stringify(tokens, null, 2));
         console.log('========================\n');
-        console.log('Please set this refresh token to the GOOGLE_REFRESH_TOKEN environment variable.');
+
+        // Save to file (compatible with Gmail MCP format)
+        const credentialsPath = path.join(process.env.HOME || process.env.USERPROFILE || '', '.google-mcp-credentials.json');
+        fs.writeFileSync(credentialsPath, JSON.stringify(tokens, null, 2));
+        console.log(`Credentials saved to: ${credentialsPath}`);
+        console.log('\nYou can use this credentials file for both Gmail MCP and Slides MCP.');
+        console.log('For Slides MCP, you can either:');
+        console.log('  1. Use the refresh_token value in GOOGLE_REFRESH_TOKEN environment variable, OR');
+        console.log('  2. Modify Slides MCP to read from this credentials file like Gmail MCP does');
 
         // Stop the server
         server.destroy();
