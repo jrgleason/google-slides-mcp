@@ -7,8 +7,7 @@ This project provides a Model Context Protocol (MCP) server for interacting with
 *   Node.js (v18 or later recommended)
 *   npm (usually comes with Node.js)
 *   Google Cloud Project with the Google Slides API enabled.
-*   OAuth 2.0 Credentials (Client ID and Client Secret) for your Google Cloud Project.
-*   A Google Refresh Token associated with the OAuth 2.0 credentials and the necessary Google Slides API scopes.
+*   OAuth 2.0 Credentials downloaded from Google Cloud Console (stored in `~/.gmail-mcp/gcp-oauth.keys.json`).
 
 ## Setup
 
@@ -26,7 +25,11 @@ This project provides a Model Context Protocol (MCP) server for interacting with
     ```
     This will create a `build` directory containing the compiled JavaScript code.
 
-4.  **Obtain Google API Credentials:**
+4.  **Obtain and Configure Google API Credentials:**
+
+    This server uses file-based authentication stored in `~/.gmail-mcp/` directory (same as Gmail MCP Server for credential reuse).
+
+    **Step A: Download OAuth 2.0 Credentials**
     *   Go to the [Google Cloud Console](https://console.cloud.google.com/).
     *   Create a new project or select an existing one.
     *   Navigate to "APIs & Services" > "Enabled APIs & services".
@@ -36,50 +39,58 @@ This project provides a Model Context Protocol (MCP) server for interacting with
     *   If prompted, configure the OAuth consent screen. For "User type", choose "External" unless you have a Google Workspace account and want to restrict it internally. Provide an app name, user support email, and developer contact information.
     *   On the "Scopes" page during consent screen setup, click "ADD OR REMOVE SCOPES". Search for and add the following scopes:
         *   `https://www.googleapis.com/auth/presentations` (To view and manage your presentations)
-        *   *(Optional: Add `https://www.googleapis.com/auth/drive.readonly` or other Drive scopes if needed for specific operations like listing files, although not strictly required for basic Slides operations)*
+        *   `https://www.googleapis.com/auth/drive.readonly` (To access Drive files)
+        *   `https://www.googleapis.com/auth/gmail.modify` (Optional: if you want to reuse credentials with Gmail MCP)
+        *   `https://www.googleapis.com/auth/gmail.settings.basic` (Optional: if you want to reuse credentials with Gmail MCP)
     *   Save the consent screen configuration.
     *   Go back to "Credentials", click "+ CREATE CREDENTIALS" > "OAuth client ID".
     *   Select "Desktop app" as the Application type.
-    *   Give it a name (e.g., "Slides MCP Client").
-    *   Click "Create". You will see your **Client ID** and **Client Secret**. **Copy these down securely.** You can also download the JSON file containing these credentials.
+    *   Give it a name (e.g., "Google MCP Client").
+    *   Click "Create", then click "DOWNLOAD JSON" to download your OAuth client credentials.
 
-5.  **Obtain a Google Refresh Token:**
-    *   A refresh token allows the server to obtain new access tokens without requiring user interaction each time. Generating one typically involves a one-time authorization flow.
-    *   You can use the [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground/) for this:
-        *   Go to the OAuth 2.0 Playground.
-        *   Click the gear icon (Settings) in the top right.
-        *   Check "Use your own OAuth credentials".
-        *   Enter the **Client ID** and **Client Secret** you obtained in the previous step.
-        *   In the "Step 1 - Select & authorize APIs" section on the left, find "Slides API v1" and select the `https://www.googleapis.com/auth/presentations` scope (and any other Drive scopes if you added them).
-        *   Click "Authorize APIs".
-        *   Sign in with the Google account you want the server to act on behalf of.
-        *   Grant the requested permissions.
-        *   You will be redirected back to the Playground. In "Step 2 - Exchange authorization code for tokens", you should see the **Refresh token** and Access token. **Copy the Refresh token securely.**
+    **Step B: Place Credentials File**
+    *   The downloaded JSON file should be renamed to `gcp-oauth.keys.json`
+    *   Place it in one of these locations:
+        *   `~/.gmail-mcp/gcp-oauth.keys.json` (recommended - shared with Gmail MCP)
+        *   OR in the current working directory (it will be automatically copied to `~/.gmail-mcp/`)
 
-    Alternatively, you can use the provided `get-token` script to obtain a refresh token. This script will build the project and then run a utility that guides you through the OAuth flow to get a refresh token. Ensure your `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are configured in your environment or a `.env` file if the script requires them (you may need to check the `src/getRefreshToken.ts` file for details on how it expects credentials). To run the script:
+    **Step C: Authenticate (First Time Only)**
+    *   The first time you run the server, it will detect that you don't have credentials and will automatically:
+        1. Open your browser to the Google OAuth consent page
+        2. Ask you to sign in and grant permissions
+        3. Save the tokens to `~/.gmail-mcp/credentials.json`
+    *   After this one-time setup, the server will automatically refresh tokens as needed.
 
+    **Reusing Credentials with Gmail MCP:**
+    If you already have Gmail MCP Server configured, you can reuse the same credentials! Just ensure both APIs have the required scopes. The credentials in `~/.gmail-mcp/` will work for both servers.
+
+5.  **Add to Claude Code:**
+
+    **Option A: Using Claude Code CLI (Recommended)**
+
+    Add the server to Claude Code using the `claude mcp add` command:
     ```bash
-    npm run get-token
+    claude mcp add google-slides-mcp npx -y @jrg/mcp-google-slides
     ```
 
-6.  **Configure Credentials and Command in MCP Settings:**
-    Locate your MCP settings file (e.g., `.../User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json`). Find or create the entry for `"google-slides-mcp"` and configure it with the command to run the server and your credentials:
+    To verify it was added:
+    ```bash
+    claude mcp list
+    ```
+
+    **Option B: Manual Configuration**
+
+    Locate your MCP settings file. Find or create the entry for `"google-slides-mcp"`:
     ```json
     "google-slides-mcp": {
       "transportType": "stdio",
-      "command": "node",
+      "command": "npx",
       "args": [
-        "/path/to/google-slides-mcp/build/index.js"
-      ],
-      "env": {
-        "GOOGLE_CLIENT_ID": "YOUR_CLIENT_ID",
-        "GOOGLE_CLIENT_SECRET": "YOUR_CLIENT_SECRET",
-        "GOOGLE_REFRESH_TOKEN": "YOUR_REFRESH_TOKEN"
-      }
-      // ... other optional settings like description ...
+        "-y",
+        "@jrg/mcp-google-slides"
+      ]
     }
     ```
-    Replace `/path/to/google-slides-mcp/build/index.js` with the actual path to the compiled server index file on your system. Replace `YOUR_CLIENT_ID`, `YOUR_CLIENT_SECRET`, and `YOUR_REFRESH_TOKEN` with the actual values you obtained. The MCP runner will inject these values into the server's environment when it starts.
 
 ## Running the Server
 
